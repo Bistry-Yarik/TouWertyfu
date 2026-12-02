@@ -1,0 +1,32 @@
+name: Build MP3 soundtracks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - build-music.cjs
+      - .github/workflows/music.yml
+permissions:
+  contents: write
+jobs:
+  music:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node build-music.cjs
+      - run: |
+          mkdir -p music
+          for i in 0 1 2; do
+            ffmpeg -y -f s16le -ar 32000 -ac 1 -i demo$i.pcm -codec:a libmp3lame -b:a 96k music/demo$i.mp3
+          done
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add music
+          git commit -m "Build ready-to-play MP3 soundtracks" || exit 0
+          git pull --rebase
+          git push
