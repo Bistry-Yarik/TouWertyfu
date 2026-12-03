@@ -13,34 +13,39 @@ const $=id=>document.getElementById(id), c=$('cv'), g=c.getContext('2d'), panel=
 const db=new Promise((res,rej)=>{let r=indexedDB.open('twf',1);r.onupgradeneeded=()=>r.result.createObjectStore('levels',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 function levelNameKey(l){return l.name.trim().normalize('NFC').toLowerCase()}
 const builtinDifficulties=['eazy','normal','hard','impossible'];
-let hallwayBuiltins=[], cbbnBuiltins=[];
-function loadBuiltinCharts(pack){
-  return Promise.all(builtinDifficulties.map(async difficulty=>{
-    const path='levels/'+pack+'-'+difficulty+'.json';
-    const response=await fetch(path);
-    if(!response.ok)throw Error(path);
-    return response.json();
-  }));
+const builtinCharts=['hallway','cbbn'].flatMap(pack=>
+  builtinDifficulties.map(difficulty=>({pack,difficulty,state:'idle',level:null}))
+);
+let builtinsReady;
+function refreshLevelMenu(){
+  if(!mode&&$('menu').classList.contains('subscreen')&&selectedDifficulty)list(selectedDifficulty);
 }
-const hallwayReady=Promise.all([
-  loadBuiltinCharts('hallway'),
-  Promise.all(Array.from({length:18},async(_,i)=>{
-    const response=await fetch('levels/hallway-media-'+i+'.txt');
-    if(!response.ok)throw Error('media');
-    return response.text();
-  }))
-]).then(([charts,parts])=>{
-  const bytes=Uint8Array.from(atob(parts.join('')),c=>c.charCodeAt(0));
-  const music=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
-  hallwayBuiltins=charts.map(l=>({...l,music,builtin:true}));
-}).catch(e=>console.error('Hallway load failed',e));
-const cbbnReady=loadBuiltinCharts('cbbn').then(charts=>{
-  cbbnBuiltins=charts.map(l=>({...l,music:'levels/cbbn.mp4',builtin:true}));
-}).catch(e=>console.error('CBBN load failed',e));
-const builtinsReady=Promise.all([hallwayReady,cbbnReady]);
-function builtinLevels(){return [...hallwayBuiltins,...cbbnBuiltins]}
+function loadBuiltins(){
+  const pending=builtinCharts.filter(chart=>!chart.level&&chart.state!=='pending');
+  for(const chart of pending)chart.state='pending';
+  builtinsReady=Promise.all([builtinsReady,...pending.map(async chart=>{
+    const path='levels/'+chart.pack+'-'+chart.difficulty+'.json';
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    try{
+      const response=await fetch(path,{signal:controller.signal});
+      if(!response.ok)throw Error(path);
+      const level=await response.json();
+      chart.level={...level,music:'levels/'+chart.pack+'.mp4',builtin:true};
+      chart.state='ready';
+    }catch(error){
+      chart.state='failed';
+      console.error('Level load failed',path,error);
+    }finally{
+      clearTimeout(timeout);
+    }
+    if(selectedDifficulty===chart.difficulty)refreshLevelMenu();
+  })]);
+}
+loadBuiltins();
+function builtinLevels(){return builtinCharts.map(chart=>chart.level).filter(Boolean)}
 function conflictsBuiltin(l){return builtinLevels().some(b=>levelNameKey(b)===levelNameKey(l))}async function store(l){await builtinsReady;if(conflictsBuiltin(l)){alert('Уровень с таким названием уже встроен в игру');return false}let d=await db;await new Promise((res,rej)=>{let t=d.transaction('levels','readwrite');t.objectStore('levels').put(l);t.oncomplete=res;t.onerror=()=>rej(t.error)});levels=levels.filter(x=>x.id!==l.id);levels.push(l);return true}
-db.then(async d=>{await builtinsReady;let r=d.transaction('levels').objectStore('levels').getAll();r.onsuccess=()=>{let duplicates=r.result.filter(conflictsBuiltin);levels=r.result.filter(l=>!conflictsBuiltin(l));if(duplicates.length){let t=d.transaction('levels','readwrite');for(let l of duplicates)t.objectStore('levels').delete(l.id);t.onerror=()=>console.error('Duplicate cleanup failed',t.error)}if($('menu').classList.contains('subscreen')&&selectedDifficulty)list(selectedDifficulty)}}).catch(()=>{});
+db.then(async d=>{await builtinsReady;let r=d.transaction('levels').objectStore('levels').getAll();r.onsuccess=()=>{let duplicates=r.result.filter(conflictsBuiltin);levels=r.result.filter(l=>!conflictsBuiltin(l));if(duplicates.length){let t=d.transaction('levels','readwrite');for(let l of duplicates)t.objectStore('levels').delete(l.id);t.onerror=()=>console.error('Duplicate cleanup failed',t.error)}refreshLevelMenu()}}).catch(()=>{});
 let launchToken=0;
 const menuMusic=new Audio('music/menu.wav');menuMusic.loop=true;menuMusic.volume=.28;let menuEnabled=true;let resultTail=null;function stopTail(){if(resultTail){resultTail.pause();resultTail=null}}let resultMusic=null,resultPending=false,resultRun=0;function stopResult(){stopTail();resultPending=false;resultRun++;if(resultMusic){resultMusic.pause();resultMusic=null}}function resumeMenu(){if(!document.hidden&&!backgroundPaused&&!mode&&!resultPending&&!resultMusic&&menuEnabled)menuMusic.play().catch(()=>{})}document.addEventListener('pointerdown',resumeMenu);$('menuMusicToggle').onclick=()=>{menuEnabled=!menuEnabled;$('menuMusicToggle').textContent=menuEnabled?'Музыка меню: вкл.':'Музыка меню: выкл.';if(menuEnabled)resumeMenu();else{menuMusic.pause();stopResult()}};
 let fxContext,fxBuffers={},fxEnabled=true,lastFx=0;
@@ -50,7 +55,7 @@ document.addEventListener('click',e=>{if(e.target.closest('button')){initFx();fx
 $('fxToggle').onclick=()=>{fxEnabled=!fxEnabled;$('fxToggle').textContent=fxEnabled?'Звуки интерфейса: вкл.':'Звуки интерфейса: выкл.'};
 
 function button(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;let colors={'Легко':['#27a86a','#11643e'],'Нормально':['#d99b19','#9b650b'],'Сложно':['#e34d49','#a21e36'],'Невозможно':['#44304e','#14101e'],'Выйти':['#687487','#343c50'],'Назад':['#687487','#343c50'],'Импорт уровня':['#168eb0','#2458a0']};let p=colors[label]||(label.startsWith('Удалить')?['#a73c51','#672336']:null);if(p){b.style.setProperty('--a',p[0]);b.style.setProperty('--b',p[1])}b.style.setProperty('--delay',Math.min(panel.children.length*45,250)+'ms');panel.append(b);return b}function home(){stopResult();selectedDifficulty='';$('menu').classList.remove('subscreen');panel.replaceChildren();resumeMenu()}
-const difficulties={eazy:'Легко',normal:'Нормально',hard:'Сложно',impossible:'Невозможно'};let selectedDifficulty='';function difficultyOf(l){return (l.name.match(/(?:^|[\s_-])(eazy|normal|hard|impossible)\s*$/i)||[])[1]?.toLowerCase()||''}function displayName(l){return l.name.replace(/[\s_-]+(?:eazy|normal|hard|impossible)\s*$/i,'')}async function deleteLevel(l){if(!confirm('Удалить уровень «'+displayName(l)+'»?'))return;try{let d=await db;await new Promise((res,rej)=>{let t=d.transaction('levels','readwrite');t.objectStore('levels').delete(l.id);t.oncomplete=res;t.onerror=()=>rej(t.error)});levels=levels.filter(x=>x.id!==l.id);list(selectedDifficulty)}catch(e){alert('Не удалось удалить уровень')}}function list(d=selectedDifficulty){if(typeof d!=='string')d='';selectedDifficulty=d;$('menu').classList.add('subscreen');stopResult();resumeMenu();panel.replaceChildren();let h=document.createElement('h2');h.textContent=d?difficulties[d]||'Без сложности':'Выбери сложность';panel.append(h);if(!d){button('Выйти',home);for(let k in difficulties)button(difficulties[k],()=>list(k));if(levels.some(l=>!difficultyOf(l)))button('Без сложности',()=>list('other'))}else{button('Назад',()=>list(''));let shown=[...builtinLevels(),...levels].filter(l=>difficultyOf(l)===(d==='other'?'':d));if(!shown.length)panel.append('Нет уровней');for(let l of shown){button(displayName(l),()=>launch(l,'play'));if(!l.demo&&!l.builtin)button('Удалить · '+displayName(l),()=>deleteLevel(l))}}let f=document.createElement('input');f.type='file';f.accept='.twf,.json';f.onchange=async()=>{try{let l=JSON.parse(await f.files[0].text());if(l.version!==1||typeof l.name!=='string'||!Array.isArray(l.notes)||!l.notes.length||!Number.isFinite(l.duration)||l.duration<=0||typeof l.music!=='string'||(l.music!==''&&!/^data:(?:audio\/|video\/|application\/(?:octet-stream|mp4|ogg))/i.test(l.music))||l.notes.some(n=>!Number.isFinite(n.t)||n.t<0||!Array.isArray(n.points)||!n.points.length||n.points.some(p=>![p.x,p.y,p.dt].every(Number.isFinite)||p.x<0||p.x>1||p.y<0||p.y>1||p.dt<0)))throw Error('Неверный формат');l.id=String(Date.now())+'-'+Math.random().toString(36).slice(2);delete l.demo;delete l.builtin;if(await store(l))list(difficultyOf(l)||'other')}catch(e){alert(e.message)}};f.hidden=true;panel.append(f);if(!d)button('Импорт уровня',()=>f.click())}
+const difficulties={eazy:'Легко',normal:'Нормально',hard:'Сложно',impossible:'Невозможно'};let selectedDifficulty='';function difficultyOf(l){return (l.name.match(/(?:^|[\s_-])(eazy|normal|hard|impossible)\s*$/i)||[])[1]?.toLowerCase()||''}function displayName(l){return l.name.replace(/[\s_-]+(?:eazy|normal|hard|impossible)\s*$/i,'')}async function deleteLevel(l){if(!confirm('Удалить уровень «'+displayName(l)+'»?'))return;try{let d=await db;await new Promise((res,rej)=>{let t=d.transaction('levels','readwrite');t.objectStore('levels').delete(l.id);t.oncomplete=res;t.onerror=()=>rej(t.error)});levels=levels.filter(x=>x.id!==l.id);list(selectedDifficulty)}catch(e){alert('Не удалось удалить уровень')}}function list(d=selectedDifficulty){if(typeof d!=='string')d='';selectedDifficulty=d;$('menu').classList.add('subscreen');stopResult();resumeMenu();panel.replaceChildren();let h=document.createElement('h2');h.textContent=d?difficulties[d]||'Без сложности':'Выбери сложность';panel.append(h);if(!d){button('Выйти',home);for(let k in difficulties)button(difficulties[k],()=>list(k));if(levels.some(l=>!difficultyOf(l)))button('Без сложности',()=>list('other'))}else{button('Назад',()=>list(''));let shown=[...builtinLevels(),...levels].filter(l=>difficultyOf(l)===(d==='other'?'':d));const charts=builtinCharts.filter(chart=>chart.difficulty===d);if(charts.some(chart=>chart.state==='pending'))panel.append('Загрузка уровней…');else if(charts.some(chart=>chart.state==='failed')){panel.append('Не удалось загрузить некоторые уровни');button('Повторить загрузку',()=>{loadBuiltins();list(d)})}else if(!shown.length)panel.append('Нет уровней');for(let l of shown){button(displayName(l),()=>launch(l,'play'));if(!l.demo&&!l.builtin)button('Удалить · '+displayName(l),()=>deleteLevel(l))}}let f=document.createElement('input');f.type='file';f.accept='.twf,.json';f.onchange=async()=>{try{let l=JSON.parse(await f.files[0].text());if(l.version!==1||typeof l.name!=='string'||!Array.isArray(l.notes)||!l.notes.length||!Number.isFinite(l.duration)||l.duration<=0||typeof l.music!=='string'||(l.music!==''&&!/^data:(?:audio\/|video\/|application\/(?:octet-stream|mp4|ogg))/i.test(l.music))||l.notes.some(n=>!Number.isFinite(n.t)||n.t<0||!Array.isArray(n.points)||!n.points.length||n.points.some(p=>![p.x,p.y,p.dt].every(Number.isFinite)||p.x<0||p.x>1||p.y<0||p.y>1||p.dt<0)))throw Error('Неверный формат');l.id=String(Date.now())+'-'+Math.random().toString(36).slice(2);delete l.demo;delete l.builtin;if(await store(l))list(difficultyOf(l)||'other')}catch(e){alert(e.message)}};f.hidden=true;panel.append(f);if(!d)button('Импорт уровня',()=>f.click())}
 function editor(){$('menu').classList.add('subscreen');stopResult();resumeMenu();panel.innerHTML='<h2>Редактор</h2><p>Можно выбрать музыку или видео. Нажимай в ритм или веди пальцем для создания слайдера.</p><input id="name" placeholder="Название"><input id="music" type="file" accept="audio/*,video/*">';button('Назад',home);button('Начать запись',()=>{let f=$('music').files[0],name=$('name').value.trim()||'Мой уровень';if(!f)return launch({version:1,id:String(Date.now())+'-'+Math.random().toString(36).slice(2),name,music:'',notes:[]},'record');let r=new FileReader();r.onload=()=>launch({version:1,id:crypto.randomUUID(),name,music:r.result,notes:[]},'record');r.readAsDataURL(f)})}
 function resize(){let d=Math.min(devicePixelRatio||1,1.25);c.width=c.clientWidth*d;c.height=c.clientHeight*d;g.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',()=>{if(mode)resize()});
