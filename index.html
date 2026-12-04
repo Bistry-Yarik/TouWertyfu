@@ -78,7 +78,7 @@ const $=id=>document.getElementById(id), c=$('cv'), g=c.getContext('2d'), panel=
 const db=new Promise((res,rej)=>{let r=indexedDB.open('twf',1);r.onupgradeneeded=()=>r.result.createObjectStore('levels',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 function levelNameKey(l){return l.name.trim().normalize('NFC').toLowerCase()}
 const builtinDifficulties=['eazy','normal','hard','impossible'];
-const builtinCharts=['hallway','cbbn'].flatMap(pack=>
+const builtinCharts=['hallway','cbbn','superman'].flatMap(pack=>
   builtinDifficulties.map(difficulty=>({pack,difficulty,state:'idle',level:null}))
 );
 let builtinsReady;
