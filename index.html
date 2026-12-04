@@ -52,11 +52,27 @@
   #menu button:active,#hud button:active{scale:1;transform:none}
 }
 @keyframes buttonGlint{to{transform:translateX(110%)}}
-.level-preview{position:relative;overflow:hidden;height:min(56vh,480px);margin:0 auto 8px;max-width:480px;border:1px solid #eee9ff3b;border-radius:16px;background:radial-gradient(ellipse at 50% 35%,#332454,#101024 75%)}
+.level-preview{
+  position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;
+  overflow:hidden;border:0;color:white;background:radial-gradient(ellipse at 50% 35%,#332454,#101024 75%);
+}
 .level-preview video,.level-preview canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.level-preview video{object-fit:contain;opacity:.5}
+.level-preview video{object-fit:contain;opacity:.65}
 .level-preview canvas{background:transparent}
-#panel .level-preview button{position:absolute;right:8px;top:8px;width:auto;min-height:44px;margin:0;padding:8px 12px;font-size:13px;--a:#44376c;--b:#271f41}
+.preview-header,.preview-actions{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;padding-inline:16px}
+.preview-header{
+  top:0;justify-content:space-between;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:18px;
+  background:linear-gradient(#101024e8,transparent);
+}
+.preview-header h2{margin:0;font-size:clamp(16px,5vw,25px);text-shadow:0 2px 6px #000;overflow-wrap:anywhere}
+.preview-actions{
+  bottom:0;justify-content:center;padding-top:18px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(transparent,#101024e8);
+}
+#panel .level-preview button{margin:0}
+#panel .preview-header button,#panel .preview-back{width:auto;min-width:76px;--a:#44376c;--b:#271f41}
+#panel .preview-header button{min-height:44px;font-size:13px}
+#panel .preview-play{width:min(60%,340px);--a:#127c88;--b:#164955}
 </style><main id="menu"><img class="brand-logo" src="logo.png" alt="" width="84" height="84"><h1>TouWertyfu</h1><p>Поймай ритм.</p><button id="play">Играть</button><button id="create">Создать уровень</button><button id="fxToggle">Звуки интерфейса: вкл.</button><button id="menuMusicToggle">Музыка меню: вкл.</button><section id="panel"></section></main><div id="arena"><canvas id="cv"></canvas><div id="hud"><div><span id="status"></span><div id="health"></div></div><button id="stop">Стоп</button></div><div id="defeatProgress" role="status" hidden><span id="defeatProgressAnnouncement"></span><span aria-hidden="true">Пройдено <strong id="defeatProgressValue"></strong></span></div></div><script>
 const $=id=>document.getElementById(id), c=$('cv'), g=c.getContext('2d'), panel=$('panel');let mode='',level,audio,ctx,start,raf,notes=[],active=new Map(),feedback='',feedbackUntil=0,levels=[],demo=false;
 const db=new Promise((res,rej)=>{let r=indexedDB.open('twf',1);r.onupgradeneeded=()=>r.result.createObjectStore('levels',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
@@ -96,7 +112,7 @@ function builtinLevels(){return builtinCharts.map(chart=>chart.level).filter(Boo
 function conflictsBuiltin(l){return builtinLevels().some(b=>levelNameKey(b)===levelNameKey(l))}async function store(l){await builtinsReady;if(conflictsBuiltin(l)){alert('Уровень с таким названием уже встроен в игру');return false}let d=await db;await new Promise((res,rej)=>{let t=d.transaction('levels','readwrite');t.objectStore('levels').put(l);t.oncomplete=res;t.onerror=()=>rej(t.error)});levels=levels.filter(x=>x.id!==l.id);levels.push(l);return true}
 db.then(async d=>{await builtinsReady;let r=d.transaction('levels').objectStore('levels').getAll();r.onsuccess=()=>{let duplicates=r.result.filter(conflictsBuiltin);levels=r.result.filter(l=>!conflictsBuiltin(l));if(duplicates.length){let t=d.transaction('levels','readwrite');for(let l of duplicates)t.objectStore('levels').delete(l.id);t.onerror=()=>console.error('Duplicate cleanup failed',t.error)}refreshLevelMenu()}}).catch(()=>{});
 let launchToken=0;
-const menuMusic=new Audio('music/menu.wav');menuMusic.loop=true;menuMusic.volume=.28;let menuEnabled=true;let resultTail=null;function stopTail(){if(resultTail){resultTail.pause();resultTail=null}}let resultMusic=null,resultPending=false,resultRun=0;function stopResult(){stopTail();resultPending=false;resultRun++;if(resultMusic){resultMusic.pause();resultMusic=null}}function resumeMenu(){if(!document.hidden&&!backgroundPaused&&!mode&&!resultPending&&!resultMusic&&menuEnabled)menuMusic.play().catch(()=>{})}document.addEventListener('pointerdown',resumeMenu);$('menuMusicToggle').onclick=()=>{menuEnabled=!menuEnabled;$('menuMusicToggle').textContent=menuEnabled?'Музыка меню: вкл.':'Музыка меню: выкл.';if(menuEnabled)resumeMenu();else{menuMusic.pause();stopResult()}};
+const menuMusic=new Audio('music/menu.wav');menuMusic.loop=true;menuMusic.volume=.28;let menuEnabled=true;let resultTail=null;function stopTail(){if(resultTail){resultTail.pause();resultTail=null}}let resultMusic=null,resultPending=false,resultRun=0;function stopResult(){stopTail();resultPending=false;resultRun++;if(resultMusic){resultMusic.pause();resultMusic=null}}function resumeMenu(){if(!document.hidden&&!backgroundPaused&&!mode&&!levelPreview&&!resultPending&&!resultMusic&&menuEnabled)menuMusic.play().catch(()=>{})}document.addEventListener('pointerdown',resumeMenu);$('menuMusicToggle').onclick=()=>{menuEnabled=!menuEnabled;$('menuMusicToggle').textContent=menuEnabled?'Музыка меню: вкл.':'Музыка меню: выкл.';if(menuEnabled)resumeMenu();else{menuMusic.pause();stopResult()}};
 let fxContext,fxBuffers={},fxEnabled=true,lastFx=0;
 function initFx(){try{if(!fxContext){let A=window.AudioContext||window.webkitAudioContext;if(!A)return;fxContext=new A();let patterns={click:[660,880],perfect:[880,1320],good:[660],bad:[330,250],miss:[160],start:[440,660,880],win:[523,659,784,1047],lose:[392,294,196]};for(let key in patterns){let seq=patterns[key],step=key==='win'||key==='lose'||key==='start' ? .11 : .045,len=step*seq.length+.07,b=fxContext.createBuffer(1,Math.ceil(len*22050),22050),d=b.getChannelData(0);for(let i=0;i<d.length;i++){let t=i/22050,j=Math.min(seq.length-1,Math.floor(t/step)),u=t-j*step,f=seq[j];d[i]=.18*(Math.sin(2*Math.PI*f*u)+.2*Math.sin(4*Math.PI*f*u))*Math.min(1,u/.005)*Math.exp(-u*35)*Math.min(1,(len-t)/.025)}fxBuffers[key]=b}let crack=fxContext.createBuffer(1,Math.floor(.095*22050),22050),cd=crack.getChannelData(0),prev=0;for(let i=0;i<cd.length;i++){let t=i/22050,n=Math.random()*2-1;cd[i]=.48*(n-prev*.75)*Math.exp(-t*48)*(.65+.35*Math.cos(t*800));prev=n}fxBuffers.crack=crack}if(fxContext.state==='suspended')fxContext.resume().catch(()=>{})}catch(e){}}
 function fx(key){if(!fxEnabled||document.hidden||backgroundPaused)return;try{if(!fxContext||fxContext.state!=='running'||!fxBuffers[key])return;if(['perfect','good','bad','miss'].includes(key)){if(fxContext.currentTime-lastFx<.035)return;lastFx=fxContext.currentTime}let source=fxContext.createBufferSource(),gain=fxContext.createGain();source.buffer=fxBuffers[key];gain.gain.value=.45;source.connect(gain);gain.connect(fxContext.destination);source.start();source.onended=()=>{source.disconnect();gain.disconnect()}}catch(e){}}
@@ -108,27 +124,34 @@ const difficulties={eazy:'Легко',normal:'Нормально',hard:'Слож
 let levelPreview=null;
 function closeLevelPreview(){
   if(!levelPreview)return;
-  levelPreview.suspend();
-  if(levelPreview.video){
-    levelPreview.video.removeAttribute('src');
-    levelPreview.video.load();
-  }
+  const {stage,video,suspend}=levelPreview;
   levelPreview=null;
+  suspend();
+  if(video){
+    video.removeAttribute('src');
+    video.load();
+  }
+  stage.close();
+  stage.remove();
 }
 function showLevelPreview(l){
   closeLevelPreview();
   stopResult();
+  menuMusic.pause();
   panel.replaceChildren();
   const heading=document.createElement('h2');
   const difficulty=difficulties[difficultyOf(l)];
   heading.textContent=displayName(l)+(difficulty?' · '+difficulty:'');
   heading.tabIndex=-1;
-  panel.append(heading);
+  heading.id='preview-title';
 
-  const stage=document.createElement('div');
+  const stage=document.createElement('dialog');
   stage.className='level-preview';
-  stage.setAttribute('role','group');
-  stage.setAttribute('aria-label','Предпросмотр геймплея');
+  stage.setAttribute('aria-labelledby',heading.id);
+  stage.addEventListener('cancel',event=>{
+    event.preventDefault();
+    list(selectedDifficulty);
+  });
   const canvas=document.createElement('canvas');
   canvas.setAttribute('aria-hidden','true');
   const paint=canvas.getContext('2d');
@@ -138,21 +161,35 @@ function showLevelPreview(l){
   const clipLength=Math.max(.1,clipEnd-clipStart);
   let video=null;
   let mediaFailed=false;
-  if(l.music&&!l.music.startsWith('data:audio/')){
+  const mediaSource=l.demo?'music/'+l.id+'.wav':l.music;
+  if(mediaSource){
     video=document.createElement('video');
-    video.muted=true;
+    video.volume=.25;
     video.playsInline=true;
     video.preload='auto';
+    video.hidden=true;
     video.setAttribute('aria-hidden','true');
-    video.addEventListener('loadedmetadata',()=>{video.currentTime=clipStart});
+    video.addEventListener('loadedmetadata',()=>{
+      if(video.duration<=clipStart){
+        mediaFailed=true;
+        video.pause();
+        return;
+      }
+      video.currentTime=clipStart;
+      video.hidden=video.videoWidth===0;
+    });
     video.addEventListener('error',()=>{mediaFailed=true;video.hidden=true});
     stage.append(video);
-    video.src=l.music;
+    video.src=mediaSource;
   }
   stage.append(canvas);
-  panel.append(stage);
-  button('Играть',()=>launch(l,'play'));
-  button('Назад',()=>list(selectedDifficulty));
+  const actions=document.createElement('div');
+  actions.className='preview-actions';
+  const play=button('Играть',()=>launch(l,'play'));
+  play.className='preview-play';
+  const back=button('Назад',()=>list(selectedDifficulty));
+  back.className='preview-back';
+  actions.append(play,back);
 
   let frame=0, lastFrame=null, time=clipStart, paused=reduced;
   const toggle=button('',()=>{
@@ -162,7 +199,11 @@ function showLevelPreview(l){
     else resume();
   });
   toggle.textContent=paused?'Смотреть':'Пауза';
-  stage.append(toggle);
+  const header=document.createElement('header');
+  header.className='preview-header';
+  header.append(heading,toggle);
+  stage.append(header,actions);
+  panel.append(stage);
 
   function render(t){
     const scale=Math.min(devicePixelRatio||1,1.25);
@@ -189,7 +230,10 @@ function showLevelPreview(l){
   function tick(timestamp){
     if(video&&!mediaFailed){
       const clipLimit=Math.min(clipEnd,video.duration||clipEnd);
-      if(video.ended||video.currentTime>=clipLimit)video.currentTime=clipStart;
+      if(video.ended||video.currentTime>=clipLimit){
+        video.currentTime=clipStart;
+        if(video.ended||video.paused)startMedia();
+      }
       time=Math.max(clipStart,video.currentTime);
     }else if(lastFrame!==null){
       time=clipStart+(time-clipStart+(timestamp-lastFrame)/1000)%clipLength;
@@ -204,14 +248,26 @@ function showLevelPreview(l){
     lastFrame=null;
     if(video)video.pause();
   }
+  function startMedia(){
+    video.play().catch(error=>{
+      if(levelPreview?.stage!==stage||error.name==='AbortError')return;
+      if(error.name==='NotAllowedError'){
+        paused=true;
+        toggle.textContent='Смотреть';
+        suspend();
+      }else{
+        mediaFailed=true;
+        video.hidden=true;
+      }
+    });
+  }
   function resume(){
     if(paused||frame||document.hidden||backgroundPaused)return;
-    if(video&&!mediaFailed)video.play().catch(error=>{
-      if(error.name!=='AbortError'){mediaFailed=true;video.hidden=true}
-    });
+    if(video&&!mediaFailed)startMedia();
     frame=requestAnimationFrame(tick);
   }
-  levelPreview={video,suspend,resume};
+  levelPreview={stage,video,suspend,resume};
+  stage.showModal();
   render(paused?Math.max(clipStart,firstNote-.2):clipStart);
   resume();
   heading.focus({preventScroll:true});
