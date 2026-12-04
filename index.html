@@ -73,7 +73,7 @@
   text-shadow:0 1px 3px #000,0 0 5px #000;
   font-size:clamp(11px,3vw,14px);line-height:1.3;font-variant-numeric:tabular-nums;
 }
-.preview-stats>div{display:flex}
+.preview-stats dt,.preview-stats dd{display:inline}
 .preview-stats dd{margin:0;font-weight:700}
 @media(max-height:450px){
   .preview-stats{gap:2px;margin-inline:10px}
@@ -171,7 +171,7 @@ function levelPreviewStats(l){
     term.textContent=label+':';
     const detail=document.createElement('dd');
     detail.textContent=value;
-    row.append(term,detail);
+    row.append(term,' ',detail);
     stats.append(row);
   }
   return stats;
