@@ -3,6 +3,8 @@ package ru.touwertyfu;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
@@ -48,7 +50,7 @@ public final class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
-        web.addJavascriptInterface(new LevelExporter(), "TouWertyfuAndroid");
+        web.addJavascriptInterface(new GameBridge(), "TouWertyfuAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -177,7 +179,19 @@ public final class MainActivity extends Activity {
             new ByteArrayInputStream(new byte[0]));
     }
 
-    private final class LevelExporter {
+    private final class GameBridge {
+        @JavascriptInterface
+        public boolean copyResults(String result) {
+            ClipboardManager clipboard = getSystemService(ClipboardManager.class);
+            if (clipboard == null) return false;
+            try {
+                clipboard.setPrimaryClip(ClipData.newPlainText("TouWertyfu", result));
+                return true;
+            } catch (SecurityException unavailable) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public void saveLevel(String filename, String json) {
             runOnUiThread(() -> {
