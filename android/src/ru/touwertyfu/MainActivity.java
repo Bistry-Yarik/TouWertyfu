@@ -271,6 +271,7 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript(
             "if(typeof mode==='undefined')false;"
             + "else if(mode){document.getElementById('stop').click();true;}"
+            + "else if(levelPreview){list(selectedDifficulty);true;}"
             + "else if(selectedDifficulty){list('');true;}"
             + "else if(document.getElementById('menu').classList.contains('subscreen')){home();true;}"
             + "else false;", handled -> {
