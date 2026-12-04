@@ -17,9 +17,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
-import java.io.FilterInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -149,8 +147,8 @@ public final class MainActivity extends Activity {
                     }
                 }
                 long length = end - start + 1;
-                InputStream source = media.createInputStream();
-                if (start > 0 && source.skip(start) != start) throw new IOException("Cannot seek");
+                // WebView applies the request's Range to this stream itself.
+                // Supply the whole asset so Chromium can seek from its beginning.
                 Map<String, String> responseHeaders = new HashMap<>();
                 responseHeaders.put("Accept-Ranges", "bytes");
                 responseHeaders.put("Content-Length", Long.toString(length));
@@ -159,7 +157,7 @@ public final class MainActivity extends Activity {
                 }
                 return new WebResourceResponse(mime, null, range == null ? 200 : 206,
                     range == null ? "OK" : "Partial Content", responseHeaders,
-                    new MediaStream(source, length));
+                    media.createInputStream());
             } catch (NumberFormatException invalidRange) {
                 long size = media.getLength();
                 media.close();
@@ -177,32 +175,6 @@ public final class MainActivity extends Activity {
     private static WebResourceResponse error(int code, String reason, Map<String, String> headers) {
         return new WebResourceResponse("text/plain", "UTF-8", code, reason, headers,
             new ByteArrayInputStream(new byte[0]));
-    }
-
-    private static final class MediaStream extends FilterInputStream {
-        private long remaining;
-
-        MediaStream(InputStream stream, long length) {
-            super(stream);
-            remaining = length;
-        }
-
-        @Override
-        public int read() throws IOException {
-            if (remaining == 0) return -1;
-            int value = in.read();
-            if (value >= 0) remaining--;
-            return value;
-        }
-
-        @Override
-        public int read(byte[] buffer, int offset, int count) throws IOException {
-            if (count == 0) return 0;
-            if (remaining == 0) return -1;
-            int total = in.read(buffer, offset, (int) Math.min(remaining, count));
-            if (total > 0) remaining -= total;
-            return total;
-        }
     }
 
     private final class LevelExporter {
