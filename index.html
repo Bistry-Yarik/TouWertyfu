@@ -123,16 +123,9 @@ function button(label,fn){let b=document.createElement('button');b.textContent=l
 const difficulties={eazy:'Легко',normal:'Нормально',hard:'Сложно',impossible:'Невозможно'};let selectedDifficulty='';function difficultyOf(l){return (l.name.match(/(?:^|[\s_-])(eazy|normal|hard|impossible)\s*$/i)||[])[1]?.toLowerCase()||''}function displayName(l){return l.name.replace(/[\s_-]+(?:eazy|normal|hard|impossible)\s*$/i,'')}async function deleteLevel(l){if(!confirm('Удалить уровень «'+displayName(l)+'»?'))return;try{let d=await db;await new Promise((res,rej)=>{let t=d.transaction('levels','readwrite');t.objectStore('levels').delete(l.id);t.oncomplete=res;t.onerror=()=>rej(t.error)});levels=levels.filter(x=>x.id!==l.id);list(selectedDifficulty)}catch(e){alert('Не удалось удалить уровень')}}function list(d=selectedDifficulty){closeLevelPreview();if(typeof d!=='string')d='';selectedDifficulty=d;$('menu').classList.add('subscreen');stopResult();resumeMenu();panel.replaceChildren();let h=document.createElement('h2');h.textContent=d?difficulties[d]||'Без сложности':'Выбери сложность';panel.append(h);if(!d){button('Выйти',home);for(let k in difficulties)button(difficulties[k],()=>list(k));if(levels.some(l=>!difficultyOf(l)))button('Без сложности',()=>list('other'))}else{button('Назад',()=>list(''));let shown=[...builtinLevels(),...levels].filter(l=>difficultyOf(l)===(d==='other'?'':d));const charts=builtinCharts.filter(chart=>chart.difficulty===d);if(charts.some(chart=>chart.state==='pending'))panel.append('Загрузка уровней…');else if(charts.some(chart=>chart.state==='failed')){panel.append('Не удалось загрузить некоторые уровни');button('Повторить загрузку',()=>{loadBuiltins();list(d)})}else if(!shown.length)panel.append('Нет уровней');for(let l of shown){button(displayName(l),()=>showLevelPreview(l));if(!l.demo&&!l.builtin)button('Удалить · '+displayName(l),()=>deleteLevel(l))}}let f=document.createElement('input');f.type='file';f.accept='.twf,.json';f.onchange=async()=>{try{let l=JSON.parse(await f.files[0].text());if(l.version!==1||typeof l.name!=='string'||!Array.isArray(l.notes)||!l.notes.length||!Number.isFinite(l.duration)||l.duration<=0||typeof l.music!=='string'||(l.music!==''&&!/^data:(?:audio\/|video\/|application\/(?:octet-stream|mp4|ogg))/i.test(l.music))||l.notes.some(n=>!Number.isFinite(n.t)||n.t<0||!Array.isArray(n.points)||!n.points.length||n.points.some(p=>![p.x,p.y,p.dt].every(Number.isFinite)||p.x<0||p.x>1||p.y<0||p.y>1||p.dt<0)))throw Error('Неверный формат');l.id=String(Date.now())+'-'+Math.random().toString(36).slice(2);delete l.demo;delete l.builtin;if(await store(l))list(difficultyOf(l)||'other')}catch(e){alert(e.message)}};f.hidden=true;panel.append(f);if(!d)button('Импорт уровня',()=>f.click())}
 let levelPreview=null;
 function closeLevelPreview(){
-  if(!levelPreview)return;
-  const {stage,video,suspend}=levelPreview;
+  const preview=levelPreview;
   levelPreview=null;
-  suspend();
-  if(video){
-    video.removeAttribute('src');
-    video.load();
-  }
-  stage.close();
-  stage.remove();
+  preview?.dispose();
 }
 function showLevelPreview(l){
   closeLevelPreview();
@@ -159,12 +152,11 @@ function showLevelPreview(l){
   const clipStart=Math.max(0,firstNote-.65);
   const clipEnd=Math.min(l.duration,clipStart+8);
   const clipLength=Math.max(.1,clipEnd-clipStart);
-  let video=null;
+  let video=null, previewSource=null, previewFilter=null;
   let mediaFailed=false;
   const mediaSource=l.demo?'music/'+l.id+'.wav':l.music;
   if(mediaSource){
     video=document.createElement('video');
-    video.volume=.25;
     video.playsInline=true;
     video.preload='auto';
     video.hidden=true;
@@ -248,7 +240,28 @@ function showLevelPreview(l){
     lastFrame=null;
     if(video)video.pause();
   }
+  function dispose(){
+    suspend();
+    previewSource?.disconnect();
+    previewFilter?.disconnect();
+    if(video){
+      video.removeAttribute('src');
+      video.load();
+    }
+    stage.close();
+    stage.remove();
+  }
   function startMedia(){
+    if(!previewSource){
+      initFx();
+      if(fxContext?.createMediaElementSource){
+        previewFilter=fxContext.createBiquadFilter();
+        previewFilter.type='lowpass';
+        previewFilter.frequency.value=850;
+        previewSource=fxContext.createMediaElementSource(video);
+        previewSource.connect(previewFilter).connect(fxContext.destination);
+      }
+    }
     video.play().catch(error=>{
       if(levelPreview?.stage!==stage||error.name==='AbortError')return;
       if(error.name==='NotAllowedError'){
@@ -266,7 +279,7 @@ function showLevelPreview(l){
     if(video&&!mediaFailed)startMedia();
     frame=requestAnimationFrame(tick);
   }
-  levelPreview={stage,video,suspend,resume};
+  levelPreview={stage,suspend,resume,dispose};
   stage.showModal();
   render(paused?Math.max(clipStart,firstNote-.2):clipStart);
   resume();
