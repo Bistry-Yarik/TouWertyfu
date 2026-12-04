@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Плотность нот — TouWertyfu</title>
+  <link rel="icon" href="logo.png">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background:#f8f9fd;
+      --foreground:#191729;
+      --muted-foreground:#55546b;
+      --border:#d9d8e6;
+      --blue:#3469c6;
+      --red:#d32338;
+      --font-size-base:16px;
+      font:16px/1.45 system-ui,sans-serif;
+    }
+    @media(prefers-color-scheme:dark) {
+      :root {
+        --background:#101024;
+        --foreground:#f5f3ff;
+        --muted-foreground:#bab6d0;
+        --border:#393750;
+        --blue:#7f9dff;
+        --red:#ff545b;
+      }
+    }
+    body{margin:0;background:var(--background);color:var(--foreground)}
+    main{max-width:980px;margin:auto;padding:20px}
+    h1{font-size:clamp(1.45rem,6vw,2rem);line-height:1.15}
+    h2{font-size:1.25rem}
+    h3{font-size:1rem}
+    h1,h2,h3{margin:0}
+    .text-small{font-size:.75rem}
+    .tabular-nums{font-variant-numeric:tabular-nums}
+    #twf-note-density .density-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+  </style>
+</head>
+<body>
+<main>
+<div id="twf-note-density">
+  <h1>Плотность нот в TouWertyfu</h1>
+  <div class="density-legend text-small" aria-label="Общая шкала плотности">
+    <span>0</span><span class="density-ramp" aria-hidden="true"></span><span class="density-max"></span><span>нот/с</span>
+  </div>
+  <div class="density-groups"></div>
+  <script type="application/json" class="density-data">[{"pack":"Hallway","difficulty":"eazy","bins":[0,0,0,0,0,0,0,1,5,3,3,2,3,3,2,3,4,2,2,2,2,3,4,5,3,2,5,2,5,8,4,1,1,2,2,2,2,2,2,3,2,4,4,2,4,4,2,2,2,2,2,3,1,1,0,1,1,1,2,3,4,2,3,3,5,7,4,4,5,4,4,4,4,4,4,4,5,4,6,6,5,0,0,0,2,6,6,7,7,4,6,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"duration":126},{"pack":"Hallway","difficulty":"normal","bins":[0,0,0,0,1,2,5,3,3,4,6,4,5,4,4,5,5,4,5,4,4,7,4,4,4,7,4,2,2,2,2,4,3,4,5,8,5,7,4,5,6,2,4,7,4,4,5,5,6,5,4,5,8,5,2,2,6,2,0,0,0,4,7,6,3,5,2,0,0,5,3,6,6,4,4,4,6,4,7,6,7,2,0,2,4,4,4,5,3,0,2,5,5,5,6,3,3,0,0,1,4,5,6,6,5,7,7,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"duration":126},{"pack":"Hallway","difficulty":"hard","bins":[0,0,4,9,6,7,5,5,6,7,2,5,5,6,6,8,7,5,5,4,6,6,6,6,7,7,6,6,8,10,6,5,5,6,4,5,5,3,2,6,4,6,5,6,10,8,4,6,6,5,6,6,9,4,7,2,5,3,6,3,0,4,4,5,5,3,4,3,7,4,5,4,5,4,4,4,5,7,6,7,4,8,5,4,7,0,2,1,1,0,0,0,4,7,8,5,5,6,9,5,6,7,6,5,6,8,7,5,2,4,4,5,3,6,2,0,0,0,0,0,0,0,0,0,0,0],"duration":126},{"pack":"Hallway","difficulty":"impossible","bins":[0,5,6,3,8,9,8,10,5,7,11,7,11,8,8,7,10,8,9,8,9,7,2,4,9,7,3,2,3,5,4,5,3,4,3,6,4,6,4,6,4,6,3,3,4,7,5,4,5,4,4,5,7,0,5,7,1,4,4,6,7,3,3,6,2,4,4,5,7,4,6,5,6,7,8,7,2,6,8,7,7,7,7,6,6,7,7,8,8,8,8,6,1,0,4,1,4,5,4,1,6,5,6,4,4,4,5,3,6,6,5,5,5,3,4,5,4,3,4,3,0,0,3,0,0,0],"duration":126},{"pack":"CBBN","difficulty":"eazy","bins":[0,0,0,0,2,3,4,2,2,2,2,1,2,1,1,0,0,1,2,2,2,2,2,2,3,4,3,2,1,3,1,3,3,3,5,1,3,2,1,1,3,2,0,1,3,4,0,0,3,4,2,0,3,4,3,3,4,3,5,0,0,3,6,3,4,3,2,1,2,3,1,2,3,3,5,3,1,3,5,3,4,4,2,4,3,4,3,1,2,1,4,2,2,4,0,0,0,0],"duration":98},{"pack":"CBBN","difficulty":"normal","bins":[0,0,1,0,1,5,4,4,3,3,3,3,3,2,3,4,4,0,5,3,3,1,4,1,3,6,1,1,1,5,4,5,3,0,0,3,5,2,0,4,4,2,0,1,4,4,0,0,3,6,2,0,2,0,3,0,2,2,0,8,7,5,5,6,6,6,4,5,5,4,7,5,5,8,8,7,5,6,4,4,6,5,5,5,4,5,6,3,4,4,4,4,4,4,0,0,2,0],"duration":98},{"pack":"CBBN","difficulty":"hard","bins":[1,2,3,0,0,0,6,4,5,7,8,5,5,8,8,8,9,7,8,9,8,11,11,8,7,4,0,6,7,8,5,6,5,6,6,6,8,1,0,3,8,6,0,2,7,7,2,0,6,5,2,0,4,3,7,2,4,3,5,10,8,4,6,6,4,6,6,6,6,7,5,5,6,5,5,6,4,6,7,4,6,4,3,4,4,4,6,4,3,4,5,3,4,3,0,3,0,0],"duration":98},{"pack":"CBBN","difficulty":"impossible","bins":[1,0,3,5,6,9,9,7,10,8,9,8,6,11,7,10,11,6,9,6,10,9,9,8,12,5,6,12,4,6,4,8,8,8,0,8,7,2,0,6,8,6,0,2,8,8,0,0,5,8,12,8,8,2,1,0,2,5,0,1,0,9,6,5,6,6,8,6,8,8,6,4,7,8,5,8,8,4,4,6,7,8,6,6,4,3,9,7,6,8,8,4,4,4,0,5,1,0],"duration":98},{"pack":"Superman","difficulty":"eazy","bins":[0,0,0,0,0,2,0,1,0,1,1,0,0,1,0,0,1,1,2,3,1,3,2,2,1,1,1,3,2,3,2,2,3,1,3,2,0,3,2,0,3,4,3,0,2,3,2,2,2,2,1,1,0,3,3,0,3,1,0,0,4,1,3,2,3,3,1,1,3,5,3,3,5,3,3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"duration":205},{"pack":"Superman","difficulty":"normal","bins":[0,3,1,1,0,2,1,2,1,1,3,4,2,1,4,4,1,2,3,2,2,2,2,3,2,5,3,4,4,6,2,0,4,2,7,4,6,4,2,1,5,5,4,5,0,0,4,3,2,4,5,5,4,5,3,4,5,5,4,5,5,4,5,4,4,6,3,0,3,5,2,2,4,3,0,1,0,0,0,4,3,2,4,2,3,2,4,2,5,2,5,3,6,3,2,3,1,2,4,4,4,2,4,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"duration":205},{"pack":"Superman","difficulty":"hard","bins":[0,2,0,2,3,3,4,3,5,5,3,4,3,3,2,4,2,4,3,2,4,4,4,4,2,4,5,3,4,0,6,4,7,7,5,6,5,5,5,5,5,4,4,5,10,6,0,5,3,4,3,4,2,5,6,10,6,8,5,5,5,4,5,5,5,9,5,6,6,6,4,7,10,9,0,0,4,3,1,0,0,1,4,5,3,3,4,4,5,4,5,4,4,5,4,5,6,5,4,4,3,3,5,5,2,2,2,4,5,6,6,6,4,3,5,5,4,6,8,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"duration":205},{"pack":"Superman","difficulty":"impossible","bins":[0,2,7,6,3,6,2,5,6,4,4,7,6,4,5,4,5,7,6,6,6,8,8,8,9,9,4,6,7,5,3,5,5,6,7,9,5,4,7,8,5,6,6,6,3,5,6,4,5,3,6,4,6,5,5,4,6,6,4,6,5,8,7,4,3,3,5,5,7,8,5,4,8,5,1,4,4,4,5,5,4,8,5,4,5,6,8,6,5,5,3,5,8,6,6,5,4,9,7,9,11,11,9,4,0,3,4,5,8,6,5,8,2,4,8,8,4,6,4,2,0,6,8,5,9,7,9,8,8,6,6,4,4,4,4,2,5,6,5,4,4,4,6,4,8,8,5,2,0,0,0,5,3,5,4,2,4,5,3,4,7,6,6,9,12,9,6,7,3,6,5,3,4,4,4,4,5,3,9,4,9,4,3,4,4,3,3,2,2,2,0,4,1,0,4,0,1,0,1,0,0,0,0,0,0],"duration":205}]</script>
+</div>
+<style>
+  #twf-note-density {color:var(--foreground)}
+  #twf-note-density .density-groups {display:grid;gap:calc(var(--font-size-base,14px) * 1.5)}
+  #twf-note-density .density-legend {display:flex;align-items:center;gap:8px;margin:.45rem 0 1rem}
+  #twf-note-density .density-ramp {width:min(35%,140px);height:7px;background:linear-gradient(90deg,var(--blue),var(--red));border-radius:8px}
+  #twf-note-density .density-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:1rem 1.35rem}
+  #twf-note-density h2 {margin-bottom:.55rem}
+  #twf-note-density h3 {margin-bottom:.2rem}
+  #twf-note-density .density-peak {color:var(--muted-foreground)}
+  #twf-note-density svg {display:block;width:100%;height:174px;overflow:visible}
+  #twf-note-density svg text {fill:var(--muted-foreground)}
+  #twf-note-density .density-axis {stroke:var(--border);stroke-width:1}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('twf-note-density');
+  const charts = JSON.parse(root.querySelector('.density-data').textContent);
+  const max = Math.max(...charts.flatMap(chart => chart.bins));
+  const limit = Math.ceil(max / 5) * 5;
+  root.querySelector('.density-max').textContent = max;
+  const container = root.querySelector('.density-groups');
+  const ns = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs, value) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val);
+    if (value !== undefined) node.textContent = value;
+    return node;
+  };
+  const color = count => 'color-mix(in srgb, var(--red) ' + (count / max * 100) + '%, var(--blue))';
+  const panels = [];
+  for (const pack of [...new Set(charts.map(chart => chart.pack))]) {
+    const section = document.createElement('section');
+    const groupTitle = document.createElement('h2');
+    groupTitle.textContent = pack;
+    const grid = document.createElement('div');
+    grid.className = 'density-grid';
+    section.append(groupTitle, grid);
+    container.append(section);
+    for (const chart of charts.filter(item => item.pack === pack)) {
+      const panel = document.createElement('section');
+      const heading = document.createElement('h3');
+      heading.textContent = chart.difficulty;
+      const peak = Math.max(...chart.bins);
+      const peakLabel = document.createElement('div');
+      peakLabel.className = 'text-small density-peak tabular-nums';
+      const peakTime = chart.bins.indexOf(peak);
+      peakLabel.textContent = 'Пик ' + peak + ' нот/с · ' + peakTime + '–' + (peakTime + 1) + ' с';
+      const plot = svgEl('svg', {role:'img','aria-label':pack + ' — ' + chart.difficulty + '. Пик ' + peak + ' нот за секунду, на ' + peakTime + '-й секунде.'});
+      panel.append(heading, peakLabel, plot);
+      grid.append(panel);
+      panels.push({plot, chart});
+    }
+  }
+  function draw(plot, {bins, duration}) {
+    const width = Math.max(100, plot.clientWidth);
+    const left = 34, right = width - 18, top = 14, bottom = 136;
+    const x = t => left + t / duration * (right - left);
+    const y = n => bottom - n / limit * (bottom - top);
+    plot.setAttribute('viewBox', '0 0 ' + width + ' 174');
+    plot.replaceChildren();
+    for (let n = 0; n <= limit; n += 5) {
+      plot.append(svgEl('line', {class:'density-axis',x1:left,x2:right,y1:y(n),y2:y(n)}));
+      plot.append(svgEl('text', {class:'text-small',x:left-6,y:y(n)+4,'text-anchor':'end'}, n));
+    }
+    const tick = duration > 150 ? 50 : 30;
+    for (let t = 0; t <= duration; t += tick) {
+      plot.append(svgEl('text', {class:'text-small',x:x(t),y:153,'text-anchor':'middle'}, t));
+    }
+    plot.append(svgEl('text', {class:'text-small',x:(left+right)/2,y:171,'text-anchor':'middle'}, 'Время, с'));
+    const strokes = new Map();
+    bins.forEach((count, i) => {
+      const prev = i ? bins[i-1] : count;
+      const start = x(i).toFixed(2), end = x(Math.min(i+1,duration)).toFixed(2);
+      const height = y(count).toFixed(2);
+      const path = 'M' + start + ' ' + y(prev).toFixed(2) + 'V' + height + 'H' + end;
+      strokes.set(count, (strokes.get(count) || '') + path);
+    });
+    for (const [count, d] of [...strokes].sort((a,b) => a[0]-b[0])) {
+      plot.append(svgEl('path', {d,fill:'none',stroke:color(count),'stroke-width':'1.6','stroke-linejoin':'round'}));
+    }
+  }
+  const observer = new ResizeObserver(entries => {
+    for (const entry of entries) {
+      const panel = panels.find(item => item.plot === entry.target);
+      draw(panel.plot, panel.chart);
+    }
+  });
+  for (const {plot, chart} of panels) {
+    draw(plot,chart);
+    observer.observe(plot);
+  }
+})();
+</script>
+</main>
+</body>
+</html>
