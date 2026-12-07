@@ -1,8 +1,8 @@
 <!-- Use MAJOR.MINOR.PATCH for versionName. Small fixes increment PATCH; each released APK increments versionCode. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="ru.touwertyfu"
-    android:versionCode="13"
-    android:versionName="1.9.3">
+    android:versionCode="14"
+    android:versionName="1.9.4">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35" />
     <application
         android:allowBackup="false"
